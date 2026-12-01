@@ -1,0 +1,38 @@
+name: Schedule Memes
+
+on:
+  schedule:
+    # Проверка приёмника каждые 30 минут (~1488 мин/мес из 2000 бесплатных)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: meme-scheduler
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - run: pip install -r requirements.txt
+
+      - name: Run scheduler
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          STRING_SESSION: ${{ secrets.STRING_SESSION }}
+          INBOX_CHAT_ID: ${{ secrets.INBOX_CHAT_ID }}
+          TARGET_CHANNEL_ID: ${{ secrets.TARGET_CHANNEL_ID }}
+          KEEP_SOURCE_IDS: ${{ secrets.KEEP_SOURCE_IDS }}
+          START_HOUR: ${{ vars.START_HOUR || '7' }}
+          END_HOUR: ${{ vars.END_HOUR || '0' }}
+          INTERVAL_MINUTES: ${{ vars.INTERVAL_MINUTES || '60' }}
+          TIMEZONE: ${{ vars.TIMEZONE || 'Europe/Minsk' }}
+        run: python scheduler.py

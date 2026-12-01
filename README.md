@@ -1,11 +1,11 @@
 # Telegram Meme Scheduler
 
-Автопостинг мемов в **нативную отложку** Telegram-канала по расписанию на бесплатном **GitHub Actions**.
+Автопостинг мемов в **нативную отложку** Telegram-канала по расписанию.
 
 ### Как это работает
 1. Вы пересылаете мемы (одиночные фото/видео/гифки и альбомы из нескольких картинок) в свою закрытую группу-приёмник.
-2. Раз в 30 минут скрипт забирает всё из приёмника, **убирает «Переслано из» и подпись** (кроме каналов из белого списка), раскладывает посты в отложку канала по расписанию (по умолчанию **с 07:00 до 00:00 каждый час**) и очищает приёмник.
-3. Очередь хранится в самой отложке Telegram — сервер и база данных не нужны.
+2. По расписанию (настраивается в **cron-job.org**, например раз в 30 минут в нужном окне часов) скрипт забирает всё из приёмника, **убирает «Переслано из» и подпись** (кроме каналов из белого списка), раскладывает посты в отложку канала с заданным шагом и дневным окном (`START_HOUR`, `INTERVAL_MINUTES`, `TIMEZONE`) и очищает приёмник.
+3. Очередь хранится в самой отложке Telegram — свой сервер и база данных не нужны.
 
 ---
 
@@ -125,8 +125,25 @@ python get_session.py
 2. На GitHub откройте вкладку **Actions → Schedule Memes → Run workflow → Run workflow**.
 3. Через 20–30 секунд загорится зелёная галочка. Зайдите в свой канал в Telegram → **Отложенные сообщения** и проверьте результат.
 
-Дальше ничего нажимать не нужно — скрипт будет сам проверять приёмник каждые 30 минут.
+### Шаг 8. Настройка триггера в cron-job.org для автопостинга
 
+1. В GitHub открой **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. В **Repository access** выбери **Only select repositories** и укажи свой репозиторий, а в **Repository permissions → Actions** выдай доступ **Read and write**. Сгенерируй токен и сохрани его.
+3. На [console.cron-job.org](https://console.cron-job.org) нажми **CREATE CRONJOB** и укажи:
+   * **Title:** `TG Meme Scheduler`
+   * **URL:** `https://api.github.com/repos/ВАШ_ЛОГИН/ВАШ_РЕПОЗИТОРИЙ/actions/workflows/post_memes.yml/dispatches`
+   * **Time zone:** `Europe/Minsk` (или свой часовой пояс)
+   * **Execution schedule:** нужный интервал и окно часов
+4. Во вкладке **Advanced** выбери **Request method: POST**, добавь заголовки:
+   * `Accept`: `application/vnd.github+json`
+   * `Authorization`: `Bearer ВАШ_GITHUB_ТОКЕН`
+   * `X-GitHub-Api-Version`: `2022-11-28`
+   * `Content-Type`: `application/json`
+   и укажи **Request body**:
+   ```json
+   {"ref":"main"}
+   ```
+   Нажмите TEST RUN — корректный ответ GitHub API при постановке задачи в очередь это 204 No Content, затем нажмите CREATE для сохранения задачи.
 ---
 
 ## Важные нюансы
